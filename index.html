@@ -42,11 +42,12 @@ button.tb:focus-visible{outline:2px solid var(--mustard);outline-offset:-2px;bor
 
 /* ---------- tabs ---------- */
 .tabs{position:sticky;top:var(--topH,56px);z-index:39;background:var(--bone);border-bottom:1px solid var(--line)}
-.tabs .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 14px}
-.tab{font-family:var(--body);font-size:12.5px;font-weight:600;border:1px solid var(--line);
-  background:var(--card);color:var(--ink2);border-radius:11px;padding:8px 2px;cursor:pointer;
-  transition:.15s;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.1}
-.tab .ico{font-size:14px}
+.tabs .wrap{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 10px}
+.tab{font-family:var(--body);font-size:11px;font-weight:600;border:1px solid var(--line);
+  background:var(--card);color:var(--ink2);border-radius:11px;padding:7px 1px;cursor:pointer;
+  transition:.15s;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.05;
+  overflow:hidden;white-space:nowrap}
+.tab .ico{font-size:13px}
 .tab[aria-selected="true"]{background:var(--moss);border-color:var(--moss);color:#fff}
 .tab:focus-visible{outline:2px solid var(--brick);outline-offset:2px}
 
@@ -182,6 +183,21 @@ input[type=range]:focus-visible{outline:2px solid var(--brick);outline-offset:3p
   color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:99px;opacity:0;
   transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
+.hcard{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:9px;background:var(--bone)}
+.hcard .hh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.hcard .hm{font-family:var(--disp);font-size:14.5px;font-weight:700}
+.hcard .hd{font-size:10.5px;color:var(--ink2)}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px}
+.hgrid div{display:flex;justify-content:space-between;font-size:12px;gap:6px}
+.hgrid .k{color:var(--ink2)}
+.hbars{margin-top:6px}
+.hbars .b{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.hbars .bl{font-size:11px;color:var(--ink2);width:48px;flex:0 0 48px}
+.hbars .bt{flex:1;height:16px;background:var(--line);border-radius:5px;overflow:hidden;position:relative}
+.hbars .bt i{display:block;height:100%;background:var(--moss);border-radius:5px}
+.hbars .bt i.low{background:var(--brick)}
+.hbars .bt .avg{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--mustard);border-radius:2px}
+.hbars .bv{font-family:var(--mono);font-size:11px;font-weight:600;width:60px;text-align:right;flex:0 0 60px}
 .fallback{background:var(--brick-soft);border-color:#EDC0B5;margin-top:14px}
 .fallback h2{color:var(--brick)}
 .fallback p{font-size:13px;line-height:1.5;margin:8px 0 0;color:#8E2E1D}
@@ -206,9 +222,10 @@ input[type=range]:focus-visible{outline:2px solid var(--brick);outline-offset:3p
 <nav class="tabs" role="tablist" aria-label="Secciones">
   <div class="wrap">
     <button class="tab" role="tab" id="tab-hoy" aria-controls="p-hoy" aria-selected="true" data-tab="hoy"><span class="ico">📍</span>Hoy</button>
-    <button class="tab" role="tab" id="tab-pre" aria-controls="p-pre" aria-selected="false" data-tab="pre"><span class="ico">📊</span>Presupuesto</button>
+    <button class="tab" role="tab" id="tab-pre" aria-controls="p-pre" aria-selected="false" data-tab="pre" aria-label="Presupuesto"><span class="ico">📊</span>Plan</button>
     <button class="tab" role="tab" id="tab-aho" aria-controls="p-aho" aria-selected="false" data-tab="aho"><span class="ico">🎯</span>Ahorro</button>
     <button class="tab" role="tab" id="tab-deu" aria-controls="p-deu" aria-selected="false" data-tab="deu"><span class="ico">💳</span>Deudas</button>
+    <button class="tab" role="tab" id="tab-his" aria-controls="p-his" aria-selected="false" data-tab="his" aria-label="Historial"><span class="ico">📅</span>Historial</button>
   </div>
 </nav>
 
@@ -224,6 +241,7 @@ input[type=range]:focus-visible{outline:2px solid var(--brick);outline-offset:3p
   <section role="tabpanel" id="p-pre" aria-labelledby="tab-pre"></section>
   <section role="tabpanel" id="p-aho" aria-labelledby="tab-aho"></section>
   <section role="tabpanel" id="p-deu" aria-labelledby="tab-deu"></section>
+  <section role="tabpanel" id="p-his" aria-labelledby="tab-his"></section>
   <p class="foot">Todo se guarda en este dispositivo. Nada sale de tu teléfono.</p>
 </main>
 
@@ -368,6 +386,7 @@ function seed(){
     v: 1,
     cfg: { startBalance: 400000, estIncome: 4000000, closingDay: closingDay, debtMonthly: 500000, lastCheck: null },
     adjustments: [],
+    history: [],
     fixed: [
       { id: uid(), name:'Alquiler',   amount:800000, day:1,  paid:true  },
       { id: uid(), name:'Servicios (luz, agua, internet)', amount:250000, day:10, paid:false },
@@ -417,7 +436,7 @@ function load(){
     const d = JSON.parse(raw);
     if(!d || !d.cfg || !Array.isArray(d.fixed)) return null;
     d.varcats = d.varcats||[]; d.incomes = d.incomes||[]; d.expenses = d.expenses||[];
-    d.reserves = d.reserves||[]; d.debts = d.debts||[]; d.adjustments = d.adjustments||[];
+    d.reserves = d.reserves||[]; d.debts = d.debts||[]; d.adjustments = d.adjustments||[]; d.history = d.history||[];
     d.savings = d.savings || { name:'Meta', target:0, monthly:0, saved:0, contributions:[] };
     d.savings.contributions = d.savings.contributions||[];
     d.debts.forEach(x => x.payments = x.payments||[]);
@@ -851,6 +870,144 @@ function renderDeu(){
 }
 
 /* =========================================================
+   RENDER — HISTORIAL
+   ========================================================= */
+function mesCorto(f){
+  const q = String(f||'').split('-');
+  if(q.length !== 3) return '';
+  const M = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return M[(+q[1])-1] + ' ' + String(q[0]).slice(2);
+}
+function mesLargo(f){
+  const q = String(f||'').split('-');
+  if(q.length !== 3) return '';
+  const M = ['enero','febrero','marzo','abril','mayo','junio','julio',
+             'agosto','septiembre','octubre','noviembre','diciembre'];
+  return M[(+q[1])-1] + ' ' + q[0];
+}
+
+function renderHis(){
+  const H = S.history || [];
+  const k = calc();
+  let h = '';
+
+  if(!H.length){
+    h += `<div class="card">
+      <h2>Historial</h2>
+      <p class="hint">Acá se van a guardar tus ciclos cerrados. Cada vez que toques <b>Mes nuevo</b>, el mes que termina queda archivado con lo que ganaste, lo que gastaste y lo que ahorraste.</p>
+      <p class="empty">Todavía no cerraste ningún ciclo. El primero aparece cuando toques "Mes nuevo".</p>
+      <div class="tip mid" style="margin-top:6px"><span class="t">Para qué sirve</span>Sin sueldo fijo, un mes solo no te dice nada: podés tener uno buenísimo y el siguiente flojo. Con tres o cuatro meses acá vas a saber cuánto ganás <b>en promedio</b>, que es el número con el que conviene armar el presupuesto.</div>
+    </div>`;
+    document.getElementById('p-his').innerHTML = h;
+    return;
+  }
+
+  const n = H.length;
+  const ing = H.map(function(x){ return num(x.ingresos); });
+  const prom = Math.round(ing.reduce(function(a,b){ return a+b; }, 0) / n);
+  const mejor = Math.max.apply(null, ing);
+  const peor  = Math.min.apply(null, ing);
+  const gastoProm = Math.round(H.reduce(function(a,x){ return a + num(x.gastosVar) + num(x.fijos); }, 0) / n);
+  const ahorroTot = H.reduce(function(a,x){ return a + num(x.ahorro); }, 0);
+  const deudaTot  = H.reduce(function(a,x){ return a + num(x.deuda); }, 0);
+  const est = num(S.cfg.estIncome);
+  const tope = Math.max(mejor, est, 1);
+
+  h += `<div class="card">
+    <h2>Cuánto ganás de verdad</h2>
+    <p class="hint">El promedio de tus ${n === 1 ? 'ciclo cerrado' : n + ' ciclos cerrados'}. Con ingresos variables este número vale más que cualquier estimación: es lo que realmente entró.</p>
+    <div class="big2" style="color:var(--moss)">${fmt(prom)} <span style="font-size:14px;color:var(--ink2)">Gs por mes en promedio</span></div>
+    <div class="sum" style="margin-top:8px">
+      <div class="r"><span>Tu mejor mes</span><span class="amt in">${fmt(mejor)}</span></div>
+      <div class="r"><span>Tu peor mes</span><span class="amt out">${fmt(peor)}</span></div>
+      <div class="r"><span>Gasto promedio (fijos + variables)</span><span class="amt out">${fmt(gastoProm)}</span></div>
+      <div class="r tot"><span>Te queda por mes</span><span class="amt ${prom-gastoProm<0?'out':'in'}">${fmt(prom - gastoProm)}</span></div>
+    </div>
+    ${peor < gastoProm ? `<div class="tip mid" style="margin-top:12px"><span class="t">Ojo con los meses flojos</span>En tu peor mes entraron ${fmt(peor)} Gs y gastás en promedio ${fmt(gastoProm)}. Te faltaron ${fmt(gastoProm - peor)} Gs: ahí es donde se usa la tarjeta. Por eso conviene presupuestar cerca del peor mes y no del promedio.</div>` : ''}
+  </div>`;
+
+  // comparación estimación vs realidad
+  if(est > 0 && n >= 2){
+    const dif = prom - est;
+    const desvio = Math.round(Math.abs(dif) / est * 100);
+    h += `<div class="card">
+      <h2>Tu estimación vs la realidad</h2>
+      <p class="hint">Comparás lo que ponés en Presupuesto como ingreso estimado contra lo que de verdad viene entrando.</p>
+      <div class="sum">
+        <div class="r"><span>Estimás por mes</span><span class="amt">${fmt(est)}</span></div>
+        <div class="r"><span>Entra en promedio</span><span class="amt ${dif<0?'out':'in'}">${fmt(prom)}</span></div>
+        <div class="r tot"><span>Diferencia</span><span class="amt ${dif<0?'out':'in'}">${dif>=0?'+':''}${fmt(dif)}</span></div>
+      </div>
+      ${desvio <= 10
+        ? `<div class="tip ok" style="margin-top:12px"><span class="t">Estimás bien</span>Le pegás con menos de ${desvio || 1}% de diferencia. Seguí con ese número.</div>`
+        : dif < 0
+          ? `<div class="tip bad" style="margin-top:12px"><span class="t">Estás estimando de más</span>Calculás ${fmt(est)} pero entran ${fmt(prom)}: te sobreestimás un ${desvio}%. El "podés gastar por día" te va a quedar generoso y vas a llegar corto a fin de mes. Bajá la estimación a ${fmt(prom)}.</div>`
+          : `<div class="tip mid" style="margin-top:12px"><span class="t">Estás estimando de menos</span>Calculás ${fmt(est)} pero entran ${fmt(prom)}. Ser conservador no está mal, pero esa diferencia de ${fmt(dif)} podría ir al ahorro o a la deuda más cara en vez de quedar suelta.</div>`}
+      <button class="btn g sm" id="usarProm" style="margin-top:10px">Usar ${fmt(prom)} como ingreso estimado</button>
+    </div>`;
+  }
+
+  // barras comparativas
+  h += `<div class="card">
+    <h2>Mes a mes</h2>
+    <p class="hint">Cada barra es lo que entró en ese ciclo. La línea mostaza es tu promedio, así ves de un vistazo cuáles fueron buenos y cuáles flojos.</p>
+    <div class="hbars">
+      ${H.slice(0, 12).map(function(x){
+        const v = num(x.ingresos);
+        const pc = Math.max(2, Math.round(v / tope * 100));
+        const pp = Math.round(prom / tope * 100);
+        return `<div class="b">
+          <span class="bl">${mesCorto(x.end)}</span>
+          <span class="bt"><i class="${v < prom ? 'low' : ''}" style="width:${pc}%"></i><span class="avg" style="left:${pp}%"></span></span>
+          <span class="bv">${fmt(v)}</span>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="sum">
+      <div class="r note"><span>La línea mostaza marca el promedio</span><span class="amt">${fmt(prom)}</span></div>
+    </div>
+  </div>`;
+
+  // acumulado
+  h += `<div class="card">
+    <h2>Lo que lograste</h2>
+    <p class="hint">Sumando todos los ciclos cerrados. Esto no se borra cuando arrancás un mes nuevo.</p>
+    <div class="sum">
+      <div class="r"><span>Ahorrado en total</span><span class="amt in">${fmt(ahorroTot)} Gs</span></div>
+      <div class="r"><span>Pagado de deuda</span><span class="amt in">${fmt(deudaTot)} Gs</span></div>
+      <div class="r tot"><span>Ciclos registrados</span><span class="amt">${n}</span></div>
+    </div>
+  </div>`;
+
+  // detalle por ciclo
+  h += `<div class="card">
+    <h2>Ciclo por ciclo</h2>
+    <p class="hint">El detalle de cada mes cerrado. Si archivaste uno por error, borralo con la ✕.</p>`;
+  h += H.map(function(x){
+    const gastoTot = num(x.gastosVar) + num(x.fijos);
+    const bal = num(x.ingresos) - gastoTot - num(x.ahorro) - num(x.deuda);
+    return `<div class="hcard">
+      <div class="hh">
+        <div><div class="hm">${mesLargo(x.end)}</div><div class="hd">cerrado el ${shortDate(x.end)} · ${x.nMovs} movimientos</div></div>
+        <button class="x" data-del="hist" data-id="${x.id}" aria-label="Borrar ciclo">✕</button>
+      </div>
+      <div class="hgrid">
+        <div><span class="k">Entró</span><span class="amt in">${fmt(x.ingresos)}</span></div>
+        <div><span class="k">Fijos</span><span class="amt out">${fmt(x.fijos)}</span></div>
+        <div><span class="k">Variables</span><span class="amt out">${fmt(x.gastosVar)}</span></div>
+        <div><span class="k">Ahorro</span><span class="amt">${fmt(x.ahorro)}</span></div>
+        <div><span class="k">Deuda</span><span class="amt">${fmt(x.deuda)}</span></div>
+        <div><span class="k">Quedó</span><span class="amt ${bal<0?'out':'in'}">${fmt(bal)}</span></div>
+      </div>
+      ${x.descuadre ? `<div class="hd" style="margin-top:8px;color:var(--brick)">Ajustaste el saldo a mano: ${x.descuadre<0?'faltaron':'sobraron'} ${fmt(Math.abs(x.descuadre))} Gs</div>` : ''}
+    </div>`;
+  }).join('');
+  h += `</div>`;
+
+  document.getElementById('p-his').innerHTML = h;
+}
+
+/* =========================================================
    RENDER general
    ========================================================= */
 function renderTop(){
@@ -869,7 +1026,8 @@ function render(){
   if(TAB==='hoy') renderHoy();
   else if(TAB==='pre') renderPre();
   else if(TAB==='aho') renderAho();
-  else renderDeu();
+  else if(TAB==='deu') renderDeu();
+  else renderHis();
   document.querySelectorAll('.tab').forEach(b=>{
     const on = b.dataset.tab === TAB;
     b.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -969,7 +1127,8 @@ document.addEventListener('click', function(ev){
   // borrar
   if(t.dataset.del){
     const k = t.dataset.del, id = t.dataset.id;
-    if(k === 'adj'){
+    if(k === 'hist'){ S.history = S.history.filter(function(x){ return x.id !== id; }); }
+    else if(k === 'adj'){
       const a = (S.adjustments||[]).find(x => x.id === id);
       if(a){ S.cfg.startBalance = num(S.cfg.startBalance) - num(a.diff); S.adjustments = S.adjustments.filter(x => x.id !== id); }
       if(!S.adjustments.length) S.cfg.lastCheck = null;
@@ -993,6 +1152,15 @@ document.addEventListener('click', function(ev){
     if(m <= 0){ toast('Poné un monto mayor a cero'); return; }
     S.savings.contributions.push({ id: uid(), date: iso(today()), amount: m });
     save(); render(); toast('Aporte de ' + fmt(m) + ' Gs guardado'); return;
+  }
+  if(t.id === 'usarProm'){
+    const H = S.history || [];
+    if(H.length){
+      const pr = Math.round(H.reduce(function(a,x){ return a + num(x.ingresos); }, 0) / H.length);
+      S.cfg.estIncome = pr; save(); render();
+      toast('Ingreso estimado: ' + fmt(pr) + ' Gs');
+    }
+    return;
   }
   if(t.id === 'simUse'){ S.savings.monthly = simMonthly; save(); render(); toast('Aporte mensual actualizado'); return; }
 
@@ -1132,7 +1300,7 @@ function aplicarRespaldo(txt){
     if(!d || !d.cfg || !Array.isArray(d.fixed)) throw new Error('formato');
     S = d;
     S.varcats = S.varcats||[]; S.incomes = S.incomes||[]; S.expenses = S.expenses||[];
-    S.reserves = S.reserves||[]; S.debts = S.debts||[]; S.adjustments = S.adjustments||[];
+    S.reserves = S.reserves||[]; S.debts = S.debts||[]; S.adjustments = S.adjustments||[]; S.history = S.history||[];
     S.savings = S.savings || { name:'Meta', target:0, monthly:0, saved:0, contributions:[] };
     S.savings.contributions = S.savings.contributions||[];
     S.debts.forEach(x => x.payments = x.payments||[]);
@@ -1168,6 +1336,24 @@ document.getElementById('fileIn').addEventListener('change', function(ev){
 });
 function mesNuevo(){
   const k = calc();
+  const hubo = S.incomes.length || S.expenses.length || S.savings.contributions.length
+    || S.fixed.some(f => f.paid) || S.debts.some(d => d.payments.length);
+  if(hubo){
+    S.history.unshift({
+      id: uid(),
+      end: iso(today()),
+      estIncome: num(S.cfg.estIncome),
+      ingresos: k.ingresos,
+      gastosVar: k.gastosVar,
+      fijos: k.fijosPag,
+      ahorro: k.ahorroMes,
+      deuda: k.pagosDeuda,
+      saldoFinal: k.saldo,
+      descuadre: (S.adjustments||[]).reduce(function(t,a){ return t + a.diff; }, 0),
+      nMovs: S.incomes.length + S.expenses.length
+    });
+    if(S.history.length > 24) S.history.length = 24;
+  }
   S.cfg.startBalance = k.saldo;
   S.expenses = []; S.incomes = []; S.reserves = []; S.adjustments = [];
   S.cfg.lastCheck = null;
